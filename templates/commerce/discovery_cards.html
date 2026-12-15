@@ -1,0 +1,20 @@
+{% load viralstock_ui %}
+<section class="commerce-block" aria-labelledby="discovery-title">
+  <div class="section-head"><h2 id="discovery-title">Demanda pública observada · {{ location_name }}</h2></div>
+  {% if discovery.total %}
+  <p>{{ discovery.total|grouped }} líneas con recepción conforme en {{ discovery.archives|length }} archivos mensuales. Esta demanda institucional orienta qué productos investigar. Para calcular capital o margen necesitas una cotización compatible.</p>
+  <p class="source-line">ChileCompra · Archivo más reciente de la ventana: {{ discovery.archives.0.month|date:"F Y" }} · Fecha registrada del archivo {{ discovery.archives.0.observed_at|date:"j M Y" }}.</p>
+  {% if discovery.products %}<div class="price-grid">
+  {% for row in discovery.products %}<article class="card price-card">
+    {% include "commerce/category_art.html" with category=row.art only %}
+    <p class="eyebrow">{{ row.category }}</p><h3>{{ row.product_name }}</h3>
+    <p><strong>{{ row.lines_total|grouped }} líneas</strong> en {{ row.months }} meses observados.</p>
+    {% if row.change != None %}<p>Variación de líneas entre los dos archivos consecutivos más recientes · {{ row.change|percent }}</p>{% endif %}
+    <a class="text-link" href="{% url 'public-demand' %}?region={{ selected_region }}{% if selected_commune %}&amp;commune={{ selected_commune }}{% endif %}&amp;product={{ row.product_code }}">Ver historial · {{ row.product_code }} →</a>
+  </article>{% endfor %}
+  </div>{% endif %}
+  <details class="card module commerce-block"><summary>Rubros con más líneas observadas</summary>
+  <ul>{% for row in discovery.categories %}<li>{{ row.category }} · {{ row.lines_total|grouped }} líneas en {{ row.months }} meses</li>{% endfor %}</ul></details>
+  {% else %}<p>Sin líneas con recepción conforme para los criterios elegidos en los archivos disponibles.</p>{% endif %}
+  <a class="text-link" href="{% url 'public-demand' %}?region={{ selected_region }}{% if selected_commune %}&amp;commune={{ selected_commune }}{% endif %}">Abrir demanda pública de {{ location_name }} →</a>
+</section>

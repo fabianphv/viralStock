@@ -1,0 +1,15 @@
+{% load viralstock_ui %}
+<div class="price-grid">
+{% for notice in notices %}
+  <article class="card price-card">
+    <p class="eyebrow">{{ notice.code }}</p>
+    <h4>{{ notice.title }}</h4>
+    <p>Cierre {{ notice.closing_at|date:"j M Y H:i" }} (Chile).</p>
+    {% if notice.published_at %}<p>Publicado {{ notice.published_at|date:"j M Y" }}.</p>{% endif %}
+    {% if notice.amount %}<p>{% if notice.agile %}Monto disponible informado{% else %}Monto estimado{% endif %} · {% if notice.currency == "CLP" %}{{ notice.amount|clp }}{% else %}{{ notice.amount }} {{ notice.currency }}{% endif %}</p>{% endif %}
+    {% if notice.call == 1 %}<p>Primer llamado · Empresas de Menor Tamaño habilitadas.</p>{% elif notice.call == 2 %}<p>Segundo llamado · Proveedores habilitados.</p>{% endif %}
+    <p class="source-line">Dirección ChileCompra · Verificado {{ notice.checked_at|date:"j M Y H:i" }} (Chile).</p>
+    <a class="text-link" href="{{ notice.source_url }}">Abrir ficha y condiciones en Mercado Público →</a>
+  </article>
+{% endfor %}
+</div>

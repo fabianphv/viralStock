@@ -1,0 +1,10 @@
+<div class="chart" data-chart="{{ chart_id }}"{% if chart_metric %} data-metric="{{ chart_metric }}"{% endif %}>
+  <svg viewBox="0 0 640 220" role="img" aria-label="{{ chart_metric|default:'Serie de precios semanales de referencia en CLP' }}"></svg>
+  <div class="chart-actions" hidden>
+    <label for="{{ chart_id }}-cursor">Explorar por semana</label>
+    <input id="{{ chart_id }}-cursor" type="range" min="0" value="0">
+    <output aria-live="polite"></output>
+  </div>
+</div>
+{{ chart|json_script:chart_id }}
+

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}{{ quote.product_name }} · Cotización privada{% endblock %}
+{% block content %}<div class="shell page">
+<a class="text-link back" href="{% url 'opportunities' %}">← Mis oportunidades</a>
+<div class="page-head"><div><p class="eyebrow">COTIZACIÓN PRIVADA</p><h1>{{ quote.product_name }}</h1><p>{{ quote.get_category_display }} · {{ quote.commune }}, {{ quote.region|region_name }} · Vigencia declarada al {{ quote.valid_until|date:"j M Y" }}</p></div></div>
+{% if not current %}<p class="result-callout">Cotización histórica. Su vigencia o la de su fuente terminó.</p>{% endif %}
+<div class="module-grid commerce-block"><section class="card module">
+<h2>Estimación de reventa</h2><dl class="metrics">
+<div><dt>Capital necesario</dt><dd>{{ result.investment|clp }}</dd></div>
+<div><dt>Compra y venta por unidad</dt><dd>{{ quote.purchase_clp|clp }} · {{ quote.sale_clp|clp }}</dd></div>
+<div><dt>Impuestos del lote ingresados</dt><dd>{{ quote.tax_clp|clp }}</dd></div>
+<div><dt>Comisión estimada</dt><dd>{{ result.commission|clp }}</dd></div>
+<div><dt>Unidades vendidas estimadas</dt><dd>{{ result.sold_units }} de {{ quote.units }}</dd></div>
+<div><dt>Inventario restante</dt><dd>{{ result.inventory }} unidades</dd></div>
+<div><dt>Ganancia estimada</dt><dd>{{ result.profit|clp }}</dd></div>
+<div><dt>Margen estimado</dt><dd>{% if result.margin != None %}{{ result.margin|percent }}{% else %}Sin ventas estimadas{% endif %}</dd></div>
+<div><dt>Ganancia si se vende todo</dt><dd>{{ result.all_sold_profit|clp }}</dd></div>
+<div><dt>Pérdida si no se vende nada</dt><dd>{{ result.unsold_loss|clp }}</dd></div></dl>
+<p>El cálculo descuenta el costo del lote completo y supone valor residual cero para lo que no se vende. El porcentaje de inventario sin vender es un supuesto de tu escenario.</p>
+</section><section class="card module"><h2>ViralScore</h2>
+<form class="stack" method="get"><div><label for="score-budget">Presupuesto (CLP)</label><input id="score-budget" type="number" name="budget" min="1" max="2147483647" value="{{ budget|default_if_none:'' }}" required></div><button class="button secondary">Evaluar puntuación</button></form>
+{% if rated %}
+<div class="score-gauge {% if rated.value < 45 %}is-low{% elif rated.value < 70 %}is-medium{% endif %}">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/>
+    <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"
+      pathLength="100" stroke-dasharray="{{ rated.value|stringformat:'d' }} 100"/>
+  </svg><strong>{{ rated.value }} de 100</strong>
+</div>
+<p>Estimación basada en tus costos y señales verificadas. La procedencia indica qué datos sustentan el cálculo.</p>
+<dl class="metrics">{% for label, value in rated.factors.items %}<div><dt>{{ label|capfirst }}</dt><dd>{{ value|floatformat:1 }}</dd></div>{% endfor %}</dl>
+<p><a href="{% url 'trend-detail' rated.series.pk %}">{{ rated.series.source.attribution }}</a> · {{ rated.date|date:"j M Y" }}</p>
+{% else %}<p class="result-callout">Puntuación no disponible. {{ reason }}</p>{% endif %}
+</section></div>
+<section class="card module commerce-block"><h2>Procedencia</h2>
+<p>Compra · {{ quote.acquisition_note }}</p><p>Venta · {{ quote.sale_note }}</p>
+{% if quote.retail_price and current %}<p><a href="{{ quote.retail_price.original_url }}">{{ quote.retail_price.source.attribution }}</a></p>{% endif %}
+{% if quote.odepa_reference %}<p><a href="{% url 'price' quote.odepa_reference.pk %}">Contexto agregado de ODEPA</a></p>{% endif %}</section>
+</div>{% endblock %}
+

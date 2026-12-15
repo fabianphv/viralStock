@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title">
+  <title id="title">ViralStock · Compra inteligente. Vende mejor.</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#0e1727"/>
+      <stop offset="1" stop-color="#125847"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="28" fill="url(#bg)"/>
+  <rect x="68" y="75" width="72" height="72" rx="20" fill="#126047"/>
+  <path d="M84 109l13 16 23-30h-13m13 0v12" fill="none" stroke="#a8f4c8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <text x="161" y="132" font-size="71" font-weight="750" fill="#fff">Viral<tspan fill="#a8f4c8">Stock</tspan></text>
+    <text x="70" y="214" font-size="33" font-weight="600" fill="#e3f9eb">Compra inteligente. Vende mejor.</text>
+    <text x="71" y="260" font-size="21" fill="#b4d5cb">Proyecto Full Stack · Fabián Silva</text>
+  </g>
+  <path d="M780 230l86-49 61 16 89-89 104-40" fill="none" stroke="#8ce8bd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#e3f9eb"><circle cx="780" cy="230" r="7"/><circle cx="866" cy="181" r="7"/><circle cx="927" cy="197" r="7"/><circle cx="1016" cy="108" r="7"/><circle cx="1120" cy="68" r="8"/></g>
+</svg>

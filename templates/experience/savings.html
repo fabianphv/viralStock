@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}ViralStock Ahorro · Precios de referencia{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK AHORRO</p><h1>Explora precios</h1><p>Precios semanales de referencia de ODEPA. Las ofertas vigentes por cadena y sucursal quedan fuera de esta fuente.</p></div>{% if user.is_authenticated and not demo_mode %}<a class="button secondary" href="{% url 'shopping' %}">Mis listas y favoritos</a>{% endif %}</div>
+<nav class="commerce-links" aria-label="Herramientas de Ahorro">{% if has_live_prices %}<a class="button secondary" href="{% url 'supermarkets' %}">Comparar supermercados</a>{% endif %}<a class="button secondary" href="{% url 'retail-history' %}">Histórico de Bacán</a><a class="button secondary" href="{% url 'wholesale' %}">Mercados mayoristas</a></nav>
+{% if not has_live_prices %}<p class="source-line">Sin ofertas vigentes por cadena verificadas. La cobertura de ODEPA depende de las zonas incluidas en cada publicación.</p>{% endif %}
+{% if not demo_mode %}<p><a class="text-link" href="{% url 'private-comparison' %}">Comparar mis cotizaciones por unidad →</a></p>{% endif %}
+{% if uncovered %}<p class="source-line">ODEPA no tiene precios al consumidor cargados para {{ region }}. <a href="{% url 'public-demand' %}?region={{ form.region.value|urlencode }}{% if local_commune %}&amp;commune={{ local_commune|urlencode }}{% endif %}">Consultar demanda pública en esta zona</a>.</p>{% endif %}
+{% if form.region.value|stringformat:"s" == "6" %}<p class="source-line">Para cotizaciones puntuales, revisa la cobertura por comuna en los <a href="https://www.sernac.cl/portal/619/w3-propertyvalue-66629.html">cotizadores oficiales de SERNAC</a>.</p>{% endif %}
+<form class="card filters" method="get">
+  <div><label for="id_q">Producto</label><input name="q" id="id_q" type="search" maxlength="100" value="{{ form.q.value|default:'' }}" placeholder="Ej. arroz o manzana">{{ form.q.errors }}</div>
+  {% for field in form %}{% if field.name != "q" %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+  <button class="button" type="submit">Buscar</button>
+</form>
+<div class="results-head"><h2>{{ page.paginator.count|grouped }} resultados</h2>{% if week %}<p>Última semana con coincidencias · desde {{ week|date:"j M Y" }}</p>{% endif %}</div>
+<div class="price-grid">
+{% for price in page %}
+<article class="card price-card">
+  <p class="eyebrow">{{ price.outlet_type }}</p>
+  <h3><a href="{% url 'price' price.pk %}">{{ price.product }}</a></h3>
+  <p>{{ price.sector }} · {{ price.region_code|region_name }}</p>
+  <div class="card-price"><strong>{{ price.average_clp|clp }}</strong><span>Promedio · {{ price.unit }}</span></div>
+  <div class="range"><span>Mín. {{ price.minimum_clp|clp }}</span><span>Máx. {{ price.maximum_clp|clp }}</span></div>
+  <a class="text-link" href="{% url 'price' price.pk %}">Ver historial <span aria-hidden="true">→</span></a>
+</article>
+{% empty %}<div class="card empty"><h3>Sin observaciones {% if region %}en {{ region }}{% endif %}</h3><p>Prueba otro producto o revisa las regiones con cobertura disponible.</p><a class="text-link" href="{% url 'ahorro' %}?region=">Ver toda la cobertura →</a></div>{% endfor %}
+</div>
+{% if page.has_other_pages %}<nav aria-label="Paginación" class="pagination">
+  {% if page.has_previous %}<a class="button secondary" href="?{{ filters }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="button secondary" href="?{{ filters }}&amp;page={{ page.next_page_number }}">Siguiente</a>{% endif %}
+</nav>{% endif %}
+</div>{% endblock %}
+

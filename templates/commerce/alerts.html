@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Mis alertas · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">MI CUENTA</p><h1>Mis alertas</h1><p>Consulta novedades de tus favoritos y de las fuentes verificadas. Las alertas de presupuesto usan tus criterios guardados.</p></div>
+<form method="post">{% csrf_token %}<button class="button" name="refresh" value="1">Actualizar alertas</button></form></div>
+<div class="module-grid"><section class="commerce-list" aria-label="Bandeja de alertas">
+{% for alert in page %}<article class="card {% if not alert.read %}alert-new{% endif %}">
+<p class="eyebrow">{{ alert.get_kind_display }} · {{ alert.created_at|date:"j M Y" }}</p><h3>{{ alert.title }}</h3><p>{{ alert.text }}</p>
+<div class="commerce-links">
+{% if alert.kind == "price" %}<a class="text-link" href="{% url 'price' alert.target_id %}">Abrir historial</a>
+{% elif alert.kind == "rss" %}<a class="text-link" href="{% url 'radar' %}#rss">Abrir búsquedas emergentes</a>
+{% elif alert.kind == "match" %}<a class="text-link" href="{% url 'quote-detail' alert.target_id %}">Abrir cotización</a>
+{% else %}<a class="text-link" href="{% url 'trend-detail' alert.target_id %}">Abrir serie</a>{% endif %}
+{% if not alert.read %}<form method="post" action="{% url 'read-alert' alert.pk %}">{% csrf_token %}<button class="button secondary small">Marcar leída</button></form>{% endif %}
+</div></article>{% empty %}<div class="card module"><h2>Sin alertas</h2><p>Guarda favoritos en Ahorro o criterios en Oportunidades y actualiza la bandeja.</p></div>{% endfor %}
+</section><section class="card module"><h2>Preferencias</h2><form class="stack watch-options" method="post">{% csrf_token %}{{ form.as_div }}<p>Se notifican las disminuciones de los favoritos. El umbral se aplica a los aumentos.</p><button class="button secondary">Guardar preferencias</button></form></section></div>
+{% include "commerce/pagination.html" %}</div>{% endblock %}
+

@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}{{ reference.product }} · ViralStock Ahorro{% endblock %}
+{% block content %}<div class="shell page">
+<a class="text-link back" href="{% url 'ahorro' %}?region={{ reference.region_code }}">← Explorar precios</a>
+<div class="page-head"><div><p class="eyebrow">PRECIO SEMANAL DE REFERENCIA</p><h1>{{ reference.product }}</h1><p>{{ reference.region_code|region_name }} · {{ reference.sector }} · {{ reference.outlet_type }} · {{ reference.unit }}</p></div>
+{% if user.is_authenticated and not demo_mode %}<form method="post" action="{% url 'favorite' reference.pk %}">{% csrf_token %}<button class="button secondary" name="action" value="{% if favorite %}remove{% else %}add{% endif %}">{% if favorite %}Quitar de favoritos{% else %}Guardar en favoritos{% endif %}</button></form>{% endif %}</div>
+<div class="stats detail-stats">
+  <div><strong>{{ reference.average_clp|clp }}</strong><span>Promedio semanal</span></div>
+  <div><strong>{{ reference.minimum_clp|clp }}</strong><span>Mínimo observado</span></div>
+  <div><strong>{{ reference.maximum_clp|clp }}</strong><span>Máximo observado</span></div>
+</div>
+<section class="card chart-card">
+  <div class="results-head"><h2>Historial de precios</h2><p>{{ reference.week_start|date:"j M Y" }} al {{ reference.week_end|date:"j M Y" }}</p></div>
+  {% if change != None %}<p class="change {% if change < 0 %}decrease{% endif %}"><strong>{{ change|percent }}</strong> vs. semana observada al {{ previous.week_end|date:"j M Y" }}{% if change < 0 %} · Disminución del promedio{% endif %}</p>
+  {% else %}<p>Sin variación calculable para este período.</p>{% endif %}
+  {% include "experience/chart.html" with chart_id="history-chart" %}
+  <details><summary>Ver tabla histórica</summary><div class="table-wrap"><table><thead><tr><th scope="col">Semana terminada</th><th scope="col">Mínimo</th><th scope="col">Promedio</th><th scope="col">Máximo</th></tr></thead>
+  <tbody>{% for row in history %}<tr><td>{{ row.week_end|date:"j M Y" }}</td><td>{{ row.minimum_clp|clp }}</td><td>{{ row.average_clp|clp }}</td><td>{{ row.maximum_clp|clp }}</td></tr>{% endfor %}</tbody></table></div></details>
+</section>
+<div class="module-grid detail-grid">
+<section class="card module"><h2>Compara zonas y comercios</h2><p>Mismo producto, presentación y semana. Las diferencias se calculan sobre el promedio de referencia.</p>
+  {% if compatible %}<form method="get" class="stack">
+    <label for="compare">Referencia alternativa</label><select id="compare" name="compare" required><option value="">Selecciona una referencia</option>{% for option in compatible %}<option value="{{ option.pk }}" {% if target.pk == option.pk %}selected{% endif %}>{{ option.average_clp|clp }} · {{ option.sector }}, {{ option.region_code|region_name }} · {{ option.outlet_type }}</option>{% endfor %}</select>
+    <div>{{ calculator.quantity.as_field_group }}</div>
+    <button class="button" type="submit">Calcular diferencia</button>
+  </form>
+  {% if savings_total != None %}<p class="result-callout" role="status">{% if savings_total > 0 %}Ahorro de referencia {{ savings_total|clp }}{% elif savings_total < 0 %}Diferencia {{ savings_total|clp }} · la alternativa encarece la compra{% else %}Mismo costo estimado{% endif %}</p>{% endif %}
+  {% else %}<p>Esta observación no tiene otra zona o comercio comparable.</p>{% endif %}
+</section>
+{% if not demo_mode %}<section class="card module"><h2>Lista de compras</h2><p>Guarda este producto con su presentación y semana de referencia.</p>
+  {% if user.is_authenticated %}
+    {% if item_form.fields.shopping_list.queryset %}<form method="post" class="stack" action="{% url 'add-item' reference.pk %}">{% csrf_token %}{{ item_form.as_div }}<button class="button" type="submit">Guardar en lista</button></form>
+    {% else %}<a class="text-link" href="{% url 'shopping' %}">Crear una lista →</a>{% endif %}
+  {% else %}<a class="text-link" href="{% url 'login' %}?next={{ request.path|urlencode }}">Ingresa para guardar productos o favoritos →</a>{% endif %}
+</section>{% endif %}</div>
+<p class="source-line"><a href="{{ reference.source.resource_url }}">{{ reference.source.attribution }}</a> · {{ reference.source.license_name }} · Precios agregados de referencia en CLP.</p>
+{% if not demo_mode %}<p class="source-line"><a class="text-link" href="{% url 'quote-reference' reference.pk %}">Evaluar reventa con una cotización privada →</a></p>{% endif %}
+</div>{% endblock %}
+

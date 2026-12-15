@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Radar de tendencias · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK NEGOCIOS</p><h1>Radar de tendencias</h1><p>Consulta señales verificadas por categoría y región. Cada serie indica si mide interés de búsqueda o unidades vendidas.</p></div></div>
+<form method="get" class="card module commerce-form"><div class="field-grid">{{ form.as_div }}</div><button class="button">Filtrar series</button></form>
+<section class="commerce-block" id="rss">
+<h2>Búsquedas emergentes · RSS Chile</h2>
+{% if last_rss %}<p>Última actualización {{ last_rss.finished_at|date:"j M Y H:i" }} (Chile).</p>{% else %}<p>Primera actualización pendiente.</p>{% endif %}
+<p>Clasificación automática de posibles productos. El ranking usa el mínimo aproximado publicado en la misma captura. Los mínimos iguales comparten posición. El volumen representa búsquedas, no ventas.</p>
+{% if signals %}<div class="price-grid">
+{% for row, rank, favorite in signals %}
+<article class="card price-card">{% include "commerce/category_art.html" with category=row.category only %}<p class="eyebrow">{{ row.get_category_display }} · Chile</p>
+<h3>{{ row.term }}</h3><p>{% if rank %}Posición {{ rank }} · {{ row.traffic_floor|grouped }}+ búsquedas aproximadas{% else %}Volumen sin dato comparable{% endif %}</p>
+<p>Publicado {{ row.published_at|date:"j M Y H:i" }}</p>
+{% if not demo_mode %}{% if user.is_authenticated %}<form method="post" action="{% url 'rss-favorite' row.pk %}">{% csrf_token %}
+<button class="button secondary small" name="action" value="{% if favorite %}remove{% else %}add{% endif %}">{% if favorite %}Quitar favorito{% else %}Guardar y recibir alertas{% endif %}</button></form>
+{% else %}<a class="text-link" href="{% url 'login' %}?next={% url 'radar' %}">Inicia sesión para guardar</a>{% endif %}{% endif %}
+</article>{% endfor %}</div>
+{% elif last_rss and not rss_recent %}<p>La última captura tiene más de 24 horas. El ranking volverá a mostrarse al recibir una captura reciente.</p>
+{% else %}<p>No hay candidatas RSS para los filtros seleccionados. El RSS cubre Chile a nivel nacional.</p>{% endif %}
+<p class="source-line"><a href="https://trends.google.com/trending?geo=CL">Fuente de datos: Google Trends · Chile</a></p>
+</section>
+{% if saved %}<section class="card module commerce-block"><h2>Mis búsquedas favoritas</h2><p>Te avisaremos en Alertas si Google vuelve a publicar una de estas búsquedas como un nuevo evento.</p>
+{% for row in saved %}<form class="commerce-links" method="post" action="{% url 'rss-favorite' row.pk %}">{% csrf_token %}
+<span>{{ row.term }}</span><button class="button secondary small" name="action" value="remove">Quitar</button></form>{% endfor %}</section>{% endif %}
+<section class="commerce-block">
+<h2>Series históricas</h2>
+{% if rows %}<div class="price-grid">
+{% for entry, last, movement, preview in rows %}
+<article class="card price-card">{% include "commerce/category_art.html" with category=entry.category only %}<p class="eyebrow">{{ entry.get_category_display }} · {% if entry.region %}{{ entry.region|region_name }}{% else %}Chile{% endif %}</p>
+<h3><a href="{% url 'trend-detail' entry.pk %}">{{ entry.name }}</a></h3><p>{{ entry.get_metric_display }}</p>
+{% if preview %}<svg class="trend-preview" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ preview }}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>{% endif %}
+{% if movement %}<p><strong>{{ movement.1 }}</strong> · {{ movement.0|percent }}</p>{% else %}<p>Historial insuficiente para clasificar.</p>{% endif %}
+<p>{{ entry.source.name }} · {{ last.week_end|date:"j M Y" }}</p><a class="text-link" href="{% url 'trend-detail' entry.pk %}">Ver serie →</a></article>
+{% endfor %}</div>{% else %}
+<div class="card module"><h2>Sin series de productos disponibles</h2><p>Esta selección no tiene observaciones de una fuente con permisos vigentes. Puedes consultar el contexto nacional del INE.</p><a class="text-link" href="{% if demo_mode %}{% url 'market-decisions' %}{% else %}{% url 'opportunities' %}{% endif %}">Evaluar con mi presupuesto →</a></div>
+{% endif %}{% include "commerce/pagination.html" %}
+</section>
+<section class="section compact"><h2>Comercio electrónico en Chile</h2><p>Variación interanual del Índice del Comercio Electrónico Minorista (ICEM) a precios corrientes. Estas publicaciones describen el mercado nacional agregado.</p>
+<div class="price-grid">{% for period, rate, date, url in ine %}<article class="card price-card"><p class="eyebrow">{{ period }}</p><h3>+{{ rate }} %</h3><p>Publicado el {{ date }}</p><a class="text-link" href="{{ url }}">Publicación del INE →</a></article>{% endfor %}</div>
+<p class="source-line">Fuente INE, Índice de Actividad del Comercio. Selección de tres tasas publicadas, conservadas sin cambios numéricos. <a href="https://www.ine.gob.cl/terminos-de-uso-y-licencia-de-datos-abiertos">Términos de reutilización</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a></p></section>
+</div>{% endblock %}
+

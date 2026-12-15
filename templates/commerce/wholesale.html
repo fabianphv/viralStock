@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Mercados mayoristas · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">PRECIOS ABIERTOS · ODEPA</p><h1>Mercados mayoristas</h1><p>Precios y volúmenes observados por ODEPA en mercados de frutas y hortalizas. Respeta la unidad reportada al comparar cantidades.</p></div><a class="button secondary" href="{% url 'ahorro' %}">Referencias al consumidor</a></div>
+<form class="card module commerce-form" method="get"><div class="field-grid">{{ form.as_div }}</div><button class="button">Buscar</button></form>
+<section class="card module commerce-block">
+<h2>{{ page.paginator.count|grouped }} observaciones{% if day %} · {{ day|date:"j M Y" }}{% endif %}</h2>
+{% if form.cleaned_data.origin %}<p>El origen declarado identifica la procedencia del producto. La columna Mercado indica dónde se observó el precio.</p>{% endif %}
+{% if uncovered %}<p>ODEPA no tiene referencias mayoristas cargadas para la región elegida.</p>{% endif %}
+{% if page.object_list %}<div class="table-wrap"><table><thead><tr><th>Producto y presentación</th><th>Mercado</th><th>Unidad</th><th>Mínimo / promedio / máximo</th><th>Volumen</th></tr></thead><tbody>
+{% for row in page %}<tr><td>{{ row.product }} · {{ row.variety }} · {{ row.quality }}<br>{{ row.origin }}</td><td><a href="{{ row.source_url }}">{{ row.market }}</a><br>{{ row.region|region_name }}</td><td>{{ row.unit }}</td><td>{{ row.minimum|clp }} / {{ row.average|clp }} / {{ row.maximum|clp }}</td><td>{{ row.volume|grouped }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Sin observaciones para los filtros elegidos.</p>{% endif %}
+{% include "commerce/pagination.html" %}
+<p class="source-line">Fuente Oficina de Estudios y Políticas Agrarias (ODEPA) · Precios mayoristas de frutas y hortalizas · <a href="https://datos.odepa.gob.cl/dataset/precios-mayoristas-de-frutas-y-hortalizas">Conjunto oficial CC Atribución</a>. Son referencias de mercado. La disponibilidad y la cotización final dependen del proveedor.</p>
+</section>
+<section class="card module commerce-block" id="locales"><h2>Referencias compatibles por localidad</h2>
+<p>{{ pair_count }} pares publicados. {{ plan.name }} muestra hasta {{ plan.market_pairs }}. La columna minorista se reporta por kilo y la mayorista se convierte desde el peso explícito de su presentación.</p>
+{% if pairs %}<div class="table-wrap"><table><thead><tr><th>Producto</th><th>Localidad</th><th>Mayorista por kilo</th><th>Minorista por kilo</th></tr></thead>
+<tbody>{% for retail, wholesale, weight in pairs %}<tr><td>{{ retail.product }}</td><td>{{ retail.sector }} · {{ wholesale.market }}</td><td>{{ wholesale.average|divided_by:weight|clp }} · {{ wholesale.day|date:"j M" }}</td><td><a href="{% url 'price' retail.pk %}">{{ retail.average_clp|clp }}</a> · {{ retail.outlet_type }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<a class="text-link" href="{% url 'market-decisions' %}">Evaluar presupuesto y costos →</a>
+</section></div>{% endblock %}
+

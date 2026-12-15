@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Comparar cotizaciones privadas · ViralStock{% endblock %}
+{% block content %}
+<div class="shell page">
+  <div class="page-head"><div><h1>Compara tus cotizaciones</h1><p>Ingresa los precios y cantidades de dos cotizaciones del mismo producto en tu comuna. El cálculo se realiza en esta sesión y los importes no se guardan.</p></div></div>
+  <form method="post" class="card module commerce-form">{% csrf_token %}<div class="field-grid">{{ form.as_div }}</div><button class="button">Comparar por unidad</button></form>
+  {% if result %}<section class="card module commerce-block"><h2>{{ form.cleaned_data.product }} · {{ form.cleaned_data.commune }}</h2>
+    <dl class="metrics">
+      <div><dt>Cotización A por {{ form.cleaned_data.unit }}</dt><dd>{{ result.first|floatformat:2 }} CLP</dd></div>
+      <div><dt>Cotización B por {{ form.cleaned_data.unit }}</dt><dd>{{ result.second|floatformat:2 }} CLP</dd></div>
+      <div><dt>Diferencia por {{ form.cleaned_data.unit }}</dt><dd>{{ result.difference|floatformat:2 }} CLP</dd></div>
+    </dl><p>Precios ingresados por ti. Confirma disponibilidad, despacho y vigencia con el vendedor.</p></section>{% endif %}
+</div>
+{% endblock %}

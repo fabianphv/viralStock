@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load viralstock_ui l10n %}
+{% block title %}Mis listas y favoritos · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK AHORRO</p><h1>Mis listas y favoritos</h1><p>Organiza tus compras con el promedio semanal de las referencias guardadas.</p></div><a class="button secondary" href="{% url 'ahorro' %}">Explorar precios</a></div>
+<div class="module-grid">
+  <section class="card module"><h2>Crear lista</h2><form method="post" class="stack">{% csrf_token %}{{ form.as_div }}<button class="button" type="submit">Crear lista</button></form></section>
+  <section class="card module"><h2>Favoritos</h2>{% for favorite in favorites %}<p><a class="text-link" href="{% url 'price' favorite.reference_id %}?latest=1">{{ favorite.reference.product }} · {{ favorite.reference.sector }} · {{ favorite.reference.outlet_type }}</a></p>{% empty %}<p>Guarda una serie desde su historial para encontrarla aquí.</p>{% endfor %}</section>
+</div>
+{% for list, total in lists %}<section class="card module list-card">
+<div class="results-head"><h2>{{ list.name }}</h2><p>Total de referencia <strong>{{ total|clp }}</strong></p></div>
+{% for item in list.items.all %}
+<div class="list-item">
+  <div><a class="text-link" href="{% url 'price' item.reference_id %}">{{ item.reference.product }}</a><p>{{ item.reference.average_clp|clp }} · {{ item.reference.unit }} · {{ item.reference.sector }} · {{ item.reference.week_end|date:"j M Y" }}</p></div>
+  <form method="post" action="{% url 'update-item' item.pk %}" class="item-edit">{% csrf_token %}
+    <label class="sr-only" for="quantity-{{ item.pk }}">Cantidad de {{ item.reference.product }}</label><input id="quantity-{{ item.pk }}" name="quantity" type="number" min="0.001" max="999999.999" step="0.001" value="{{ item.quantity|unlocalize }}" required>
+    <button class="button secondary small" type="submit">Actualizar</button><button class="button secondary small" type="submit" name="action" value="remove" formnovalidate>Quitar</button>
+  </form>
+</div>{% empty %}<p>Agrega productos desde su historial de precios.</p>{% endfor %}
+</section>{% endfor %}
+<p class="source-line">Los totales pueden mezclar zonas y semanas. Cada artículo conserva su referencia original de ODEPA.</p>
+</div>{% endblock %}
+

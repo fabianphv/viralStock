@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}{{ entry.name }} · Radar ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<a class="text-link back" href="{% url 'radar' %}">← Volver al radar</a>
+<div class="page-head"><div><p class="eyebrow">{{ entry.get_category_display }} · {% if entry.region %}{{ entry.region|region_name }}{% else %}Chile{% endif %}</p><h1>{{ entry.name }}</h1><p>{{ entry.get_metric_display }}</p></div></div>
+<section class="card chart-card">
+<div class="results-head"><h2>Evolución semanal</h2>{% if recent %}<p>Última observación {{ recent.0.week_end|date:"j M Y" }}</p>{% endif %}</div>
+{% if summary %}<p><strong>{{ summary.1 }}</strong> · {{ summary.0|percent }} frente a la media de las tres semanas anteriores.</p>{% else %}<p>Se necesitan cuatro semanas consecutivas recientes y una base positiva para calcular la evolución.</p>{% endif %}
+{% if saturated %}<p class="result-callout">Posible saturación en el universo medido. Las ventas descendieron y la relación entre anuncios activos y unidades vendidas superó el umbral del radar.</p>{% endif %}
+{% include "experience/chart.html" with chart_id="trend-chart" chart_metric=entry.get_metric_display %}
+{% if recent %}<details><summary>Ver observaciones</summary><div class="table-wrap"><table>
+<thead><tr><th scope="col">Semana al</th><th scope="col">Valor</th>{% if entry.metric == "sales" %}<th scope="col">Anuncios activos</th>{% endif %}</tr></thead>
+<tbody>{% for row in recent %}<tr><td>{{ row.week_end|date:"j M Y" }}</td><td>{{ row.value|floatformat:"-3" }}</td>{% if entry.metric == "sales" %}<td>{{ row.active_listings|default_if_none:"Sin dato" }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div></details>{% endif %}
+</section>
+{% if peers %}<section class="card module commerce-block"><h2>Comparar interés de búsqueda</h2>
+<p>Las series de la misma exportación oficial comparten período, región y escala de 0 a 100. Se muestran solo semanas completas presentes en ambos términos.</p>
+<form method="get" class="commerce-form"><label for="compare-trend">Término de la misma exportación</label>
+<select id="compare-trend" name="comparar" required><option value="">Selecciona un término</option>
+{% for peer in peers %}<option value="{{ peer.pk }}" {% if peer == other_trend %}selected{% endif %}>{{ peer.name }}</option>{% endfor %}</select>
+<button class="button secondary">Comparar</button></form>
+{% if other_trend %}{% if comparisons %}<div class="table-wrap"><table><thead><tr><th scope="col">Semana al</th><th scope="col">{{ entry.name }}</th><th scope="col">{{ other_trend.name }}</th></tr></thead>
+<tbody>{% for day, first, second in comparisons %}<tr><td>{{ day|date:"j M Y" }}</td><td>{{ first|floatformat:"-3" }}</td><td>{{ second|floatformat:"-3" }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Estas series carecen de semanas completas en común.</p>{% endif %}{% endif %}
+</section>{% endif %}
+{% if entry.metric == "search" %}<p class="source-line">El interés de búsqueda mide popularidad relativa. Para evaluar rentabilidad con tus propios costos, abre <a href="{% if demo_mode %}{% url 'market-decisions' %}{% else %}{% url 'opportunities' %}{% endif %}">Oportunidades por presupuesto</a>.</p>{% endif %}
+<p class="source-line">{{ entry.methodology }}</p><p class="source-line"><a href="{{ entry.original_url }}">{{ entry.source.attribution }}</a> · <a href="{{ entry.source.terms_url }}">Condiciones de uso</a></p>
+</div>{% endblock %}
+

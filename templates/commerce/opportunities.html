@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Oportunidades por presupuesto · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK NEGOCIOS</p><h1>Oportunidades por presupuesto</h1><p>Filtra tus cotizaciones vigentes por inversión, ubicación y rentabilidad. Los resultados usan la fracción del inventario que declaraste que podrías vender.</p></div><a class="button" href="{% url 'quote-new' %}">Nueva cotización</a></div>
+<form method="post" class="card module commerce-form">{% csrf_token %}<div class="field-grid">{{ form.as_div }}</div><div class="commerce-links"><button class="button">Buscar coincidencias</button><button class="button secondary" name="save" value="1">Guardar criterios y buscar</button></div></form>
+{% if searched %}<section class="commerce-block">
+<h2>Cotizaciones compatibles</h2>{% if matches %}<div class="price-grid">
+{% for quote, result in matches %}<article class="card price-card"><p class="eyebrow">{{ quote.get_category_display }} · {{ quote.commune }}</p><h3>{{ quote.product_name }}</h3><p>Capital {{ result.investment|clp }} · Ganancia estimada {{ result.profit|clp }}</p><p>Margen {{ result.margin|percent }} · {{ result.inventory }} unidades sin vender estimadas</p><a class="text-link" href="{% url 'quote-detail' quote.pk %}?budget={{ criteria.budget|stringformat:'d' }}">Ver evaluación y ViralScore →</a></article>{% endfor %}
+</div>{% else %}<p>Las cotizaciones vigentes de tu cuenta no coinciden con estos criterios.</p>{% endif %}</section>{% endif %}
+<section class="commerce-block"><h2>Mis cotizaciones</h2>
+<div class="commerce-list">{% for quote in quotes %}<article class="card"><h3><a href="{% url 'quote-detail' quote.pk %}">{{ quote.product_name }}</a></h3><p>{{ quote.commune }} · Vigencia declarada al {{ quote.valid_until|date:"j M Y" }}</p></article>{% empty %}<p>Agrega tus cotizaciones para evaluar opciones de reventa.</p>{% endfor %}</div>
+{% include "commerce/pagination.html" %}</section></div>{% endblock %}
+

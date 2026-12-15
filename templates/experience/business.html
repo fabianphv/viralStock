@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}ViralStock Negocios · Calculadora de rentabilidad{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK NEGOCIOS</p><h1>Calcula tu rentabilidad</h1><p>Estima el capital necesario y cuánto podrías ganar con los precios y costos que ingreses.</p></div></div>
+<nav class="hero-actions commerce-links" aria-label="Herramientas de Negocios">
+  {% if not demo_mode and user.is_authenticated %}<a class="button secondary" href="{% url 'opportunities' %}">Mis cotizaciones</a>{% endif %}
+  <a class="button secondary" href="{% url 'public-demand' %}">Demanda pública observada</a>
+  <a class="button secondary" href="{% url 'market-decisions' %}">Escenarios y compras públicas</a>
+</nav>
+<form method="post" class="business-form">{% csrf_token %}
+<div class="module-grid">
+  <section class="card module"><h2>Escenario A</h2><div class="field-grid">{{ first.as_div }}</div></section>
+  <section class="card module"><h2>Escenario B</h2><p>Usa una segunda combinación de precios, cantidades o gastos para comparar.</p>
+  <label class="check"><input type="checkbox" name="compare" value="1" {% if compare %}checked{% endif %} data-scenario-toggle> Comparar con el escenario B</label>
+  <div class="field-grid" data-scenario-fields>{{ second.as_div }}</div>
+  </section>
+</div>
+<button class="button" type="submit">Calcular escenarios</button>
+</form>
+{% if results %}
+<section class="section compact"><h2>Resultados estimados</h2><div class="module-grid">
+{% for name, result in results %}<article class="card module">
+  <p class="eyebrow">{{ name }}</p><h3 class="calculated-profit">{{ result.profit|clp }}</h3><p>Ganancia estimada</p>
+  <dl class="metrics">
+    <div><dt>Capital inicial</dt><dd>{{ result.investment|clp }}</dd></div>
+    <div><dt>Presupuesto</dt><dd>{% if result.within_budget %}Alcanza{% else %}Faltan {{ result.budget_gap|clp }}{% endif %}</dd></div>
+    <div><dt>Ingresos brutos</dt><dd>{{ result.revenue|clp }}</dd></div>
+    <div><dt>Comisiones</dt><dd>{{ result.fees|clp }}</dd></div>
+    <div><dt>Margen sobre ventas</dt><dd>{% if result.margin != None %}{{ result.margin|percent }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Rentabilidad sobre inversión</dt><dd>{% if result.roi != None %}{{ result.roi|percent }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Punto de equilibrio</dt><dd>{% if result.break_even != None %}{{ result.break_even|grouped }} unidades{% if not result.can_break_even %} · supera las unidades previstas{% endif %}{% else %}Inalcanzable a ese precio{% endif %}</dd></div>
+  </dl>
+</article>{% endfor %}
+</div>{% if difference != None %}<p class="result-callout">Diferencia de ganancia estimada entre B y A {{ difference|clp }}</p>{% endif %}
+</section>
+{% endif %}
+<p class="source-line">El cálculo presupone la venta de todas las unidades ingresadas. El punto de equilibrio cubre los costos fijos con la contribución de cada unidad. Las estimaciones dependen de tus supuestos.</p>
+</div>{% endblock %}
+

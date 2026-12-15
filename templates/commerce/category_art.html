@@ -1,0 +1,4 @@
+{% load static %}
+{% if category == "food" or category == "home" or category == "tech" or category == "fashion" or category == "care" or category == "phones" or category == "perfume" or category == "pets" or category == "gaming" %}
+  {% with path='visual-'|add:category|add:'.svg' %}<img class="radar-art" src="{% static path %}" width="160" height="120" alt="" loading="lazy">{% endwith %}
+{% else %}<img class="radar-art" src="{% static 'visual-market.svg' %}" width="160" height="120" alt="" loading="lazy">{% endif %}

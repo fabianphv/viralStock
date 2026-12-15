@@ -1,0 +1,58 @@
+{% load static %}<!doctype html>
+<html lang="es-CL" data-preference="{{ user.profile.theme|default:'system' }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#125847">
+  {% if not demo_lan %}<link rel="manifest" href="{% url 'pwa-manifest' %}">{% endif %}
+  <link rel="apple-touch-icon" href="{% static 'pwa-192.png' %}">
+  <link rel="icon" href="{% static 'brand.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'viralstock.css' %}">
+  <link rel="stylesheet" href="{% static 'discovery.css' %}">
+  <script src="{% static 'theme.js' %}"></script>
+  <script src="{% static 'viralstock.js' %}" defer></script>
+  {% if not demo_lan %}<script src="{% static 'pwa.js' %}" defer></script>{% endif %}
+  <title>{% block title %}ViralStock{% endblock %}</title>
+</head>
+<body>
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="top">
+  <div class="shell nav">
+    <a class="brand" href="{% url 'home' %}"><img src="{% static 'brand.svg' %}" width="36" height="36" alt="">Viral<span>Stock</span></a>
+    <nav aria-label="Principal" class="links">
+      <a href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Inicio</a>
+      <a href="{% url 'ahorro' %}" {% if request.resolver_match.url_name == 'ahorro' or request.resolver_match.url_name == 'price' %}aria-current="page"{% endif %}>Ahorro</a>
+      <a href="{% url 'radar' %}" {% if request.resolver_match.url_name == 'radar' or request.resolver_match.url_name == 'trend-detail' %}aria-current="page"{% endif %}>Radar</a>
+      <a href="{% url 'business' %}" {% if request.resolver_match.url_name == 'business' %}aria-current="page"{% endif %}>Negocios</a>
+      {% if user.is_authenticated and not demo_mode %}<a href="{% url 'shopping' %}">Mis listas</a><a href="{% url 'alerts' %}">Alertas</a>{% endif %}
+    </nav>
+    <div class="nav-actions">
+      <button class="theme-button" data-toggle-theme type="button" aria-label="Cambiar tema" title="Cambiar tema"><span aria-hidden="true">◐</span></button>
+      {% if not demo_lan %}{% if user.is_authenticated %}{% if demo_mode %}
+      <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="button secondary small" type="submit">Cerrar sesión</button></form>
+      {% else %}<a class="button secondary small" href="{% url 'profile' %}">Mi perfil</a>{% endif %}
+      {% else %}<a class="login-link" href="{% url 'login' %}">Ingresar</a>{% if not demo_mode %}<a class="button small" href="{% url 'signup' %}">Crear cuenta</a>{% endif %}{% endif %}{% endif %}
+    </div>
+  </div>
+</header>
+<nav class="mobile-tabs{% if demo_lan %} mobile-tabs-lan{% endif %}" aria-label="Navegación móvil">
+  {% with route=request.resolver_match.url_name %}
+  <a href="{% url 'home' %}" {% if route == 'home' %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'navigation.svg' %}#home"/></svg>Inicio</a>
+  <a href="{% url 'ahorro' %}" {% if request.path|slice:":8" == '/ahorro/' %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'navigation.svg' %}#cart"/></svg>Ahorro</a>
+  <a href="{% url 'radar' %}" {% if route == 'radar' or route == 'trend-detail' %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'navigation.svg' %}#radar"/></svg>Radar</a>
+  <a href="{% url 'business' %}" {% if request.path|slice:":10" == '/negocios/' and route != 'radar' and route != 'trend-detail' %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'navigation.svg' %}#business"/></svg>Negocios</a>
+  {% if not demo_lan %}<a href="{% if demo_mode and user.is_authenticated %}{% url 'login' %}{% elif user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}" {% if route == 'profile' or route == 'login' %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'navigation.svg' %}#profile"/></svg>Perfil</a>{% endif %}
+  {% endwith %}
+</nav>
+<main id="contenido" tabindex="-1">
+  {% if demo_lan %}<p class="shell notices" role="note">Demostración WiFi sin cuentas. Usa datos ficticios para probar las calculadoras.</p>{% elif demo_mode %}<p class="shell notices" role="note">Demostración temporal con datos comerciales públicos y cuentas de prueba.</p>{% endif %}
+  {% if messages %}<div class="shell notices">{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer"><div class="shell footer-inner">
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'brand.svg' %}" width="28" height="28" alt="">Viral<span>Stock</span></a>
+  <span>Compra inteligente. Vende mejor.</span>
+  <a href="https://datos.odepa.gob.cl/dataset/precios-consumidor">Datos de ODEPA · CC Atribución</a>
+</div></footer>
+</body></html>
+

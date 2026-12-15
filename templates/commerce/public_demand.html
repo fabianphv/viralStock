@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Demanda pública observada · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">DATOS ABIERTOS · CHILECOMPRA</p><h1>Demanda pública observada</h1><p>Explora líneas de compra y adjudicación por producto, rubro, región, comuna y mes. Los datos describen compras institucionales según la ubicación de la unidad compradora.</p></div></div>
+<form method="get" class="card module commerce-form"><div class="field-grid">{{ analytics.as_div }}</div><button class="button">Analizar compras públicas</button></form>
+<section class="card module commerce-block">
+  <h2>Evolución y recurrencia{% if location %} · {{ location }}{% endif %}</h2>
+  {% if analytics.cleaned_data.commune %}<p>Las licitaciones usan la comuna declarada. En las órdenes se usa la ciudad declarada cuando coincide con el nombre oficial de una comuna de esa región. La ubicación corresponde al comprador y no identifica el lugar de entrega.</p>{% endif %}
+  <p>{{ plan.name }} · Hasta {{ plan.public_months }} meses disponibles. El monto de las órdenes es el neto de las líneas en CLP. Recepción conforme acredita el estado de recepción que publicó el comprador; el pago queda fuera de estos archivos.</p>
+  {% if by_month %}<div class="table-wrap"><table>
+    <thead><tr><th>Mes del archivo</th><th>Líneas en esta etapa</th><th>Monto CLP declarado</th></tr></thead><tbody>
+    {% for row in by_month %}<tr><td>{{ row.archive__month|date:"F Y" }}</td><td>{{ row.lines_total|grouped }}</td><td>{% if row.amount_clp is not None %}{{ row.amount_clp|clp }}{% else %}Sin monto CLP{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p>Sin líneas verificadas para estos filtros y meses disponibles.</p>{% endif %}
+  {% if seasonal %}<details><summary>Distribución estacional</summary><p>Porcentaje promedio de líneas de cada mes dentro de su año. Solo se usan años completos con observaciones para estos filtros.</p><ul>{% for month, share in seasonal %}<li>{{ month|date:"F" }} · {{ share|floatformat:1 }} %</li>{% endfor %}</ul></details>
+  {% else %}<p>La estacionalidad requiere dos años completos con observaciones en el período y filtros seleccionados.</p>{% endif %}
+  {% if region_totals %}<h3>Regiones con más líneas en la selección</h3><ul>{% for row in region_totals %}<li>{{ row.region }} · {{ row.lines_total|grouped }}</li>{% endfor %}</ul>{% endif %}
+  {% if products %}<h3>Productos recurrentes</h3><p>Se ordenan por meses observados y líneas. Se conserva separada cada unidad declarada. Códigos equivalentes de compra pública no identifican el mismo SKU de supermercado.</p>
+  <div class="table-wrap"><table><thead><tr><th>Producto y código ONU</th><th>Meses / líneas</th><th>Cantidad declarada</th><th>Monto CLP</th></tr></thead><tbody>
+  {% for row in products %}<tr><td>{{ row.product }} · {{ row.product_code }}</td><td>{{ row.months_count }} / {{ row.lines_total|grouped }}</td><td>{% if row.quantity_total is not None %}{{ row.quantity_total|floatformat:"-4" }} · {{ row.unit }}{% else %}Unidad sin cantidad sumable{% endif %}</td><td>{% if row.amount_clp is not None %}{{ row.amount_clp|clp }}{% else %}Sin monto CLP{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+  <details><summary>Archivos oficiales procesados</summary>{% for archive in archives %}<p>{{ archive.kind|upper }} {{ archive.month|date:"F Y" }} · {{ archive.line_count|grouped }} líneas leídas · corte {{ archive.observed_at|date:"j M Y H:i" }}</p>{% empty %}<p>Sin archivo procesado.</p>{% endfor %}</details>
+  <p class="source-line">Fuente <a href="https://datos-abiertos.chilecompra.cl/descargas">ChileCompra / Mercado Público · Archivos masivos de datos abiertos</a>.</p>
+</section>
+{% if not location %}<section class="card module commerce-block"><h2>Licitaciones publicadas con cierre futuro</h2>
+{% if tenders %}<ul>{% for row in tenders %}<li><a href="{{ row.source_url }}">{{ row.title }}</a> · {{ row.region }} · cierre {{ row.closing_day|date:"j M Y" }} · estado publicado al {{ row.archive.observed_at|date:"j M Y H:i" }}</li>{% endfor %}</ul><p>Confirma el estado y la hora de cierre en la ficha oficial antes de ofertar.</p>
+{% else %}<p>El archivo procesado no aporta licitaciones abiertas comprobables. <a href="https://www.mercadopublico.cl/">Consultar avisos en Mercado Público</a>.</p>{% endif %}
+</section>
+<section class="commerce-block" id="muestra"><h2>Muestra individual de adjudicaciones OCDS</h2><p>La consulta incremental anterior sigue disponible con sus enlaces y cobertura parcial.</p>
+<form class="card module commerce-form" method="get"><div>{{ form.as_div }}</div><button class="button">Buscar</button></form>
+<section class="card module commerce-block"><h2>{{ page.paginator.count|grouped }} adjudicaciones en la muestra</h2>
+{% for month in coverage %}<p>{{ month.month|date:"F Y" }} · {{ month.next_offset|add:"-1"|grouped }} de {{ month.total|grouped }} posiciones del índice consultadas · {{ month.updated_at|date:"j M Y H:i" }}</p>{% endfor %}
+{% if page.object_list %}<div class="table-wrap"><table><thead><tr><th>Adjudicación</th><th>Fecha</th><th>Monto publicado en CLP</th></tr></thead><tbody>
+{% for row in page %}<tr><td><a href="{{ row.source_url }}">{{ row.title }}</a><br>{{ row.ocid }}</td><td>{{ row.day|date:"j M Y" }}</td><td>{% if row.amount_clp is not None %}{{ row.amount_clp|clp }}{% else %}Sin monto CLP informado{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Sin coincidencias dentro de los procesos consultados.</p>{% endif %}
+{% include "commerce/pagination.html" %}
+<p class="source-line">Fuente <a href="https://datos-abiertos.chilecompra.cl/descargas/procesos-ocds">ChileCompra / Mercado Público · OCDS</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</p>
+</section></section>{% endif %}</div>{% endblock %}
+

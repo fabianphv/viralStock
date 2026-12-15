@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Precios históricos de supermercados · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK AHORRO · ARCHIVO</p><h1>Precios históricos en línea</h1><p>Instantánea de Bacán del 21 al 24 de noviembre de 2026. Son precios generales de las tiendas en línea. El archivo carece de comuna, sucursal y vigencia actual.</p></div></div>
+<form method="get" class="card module commerce-form"><div class="field-grid">{{ form.as_div }}</div><button class="button">Buscar</button></form>
+{% for wholesale, rows in comparisons %}
+<section class="card module commerce-block"><h2>Diferencias históricas · {% if wholesale %}mayoristas{% else %}minoristas{% endif %}</h2>
+<p>El porcentaje usa como base el menor precio del mismo código y día de captura.</p>
+<div class="table-wrap"><table><thead><tr><th>Cadena</th><th>Captura</th><th>Precio observado</th><th>Vs. menor</th></tr></thead>
+<tbody>{% for row, delta in rows %}<tr><td>{{ row.chain }}</td><td>{{ row.checked_on|date:"j M Y" }}</td><td>{{ row.price_clp|clp }}</td><td>{{ delta|percent }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% empty %}{% if form.q.value %}<p class="source-line">Para calcular diferencias se necesitan dos cadenas con el mismo EAN y día de captura. Se excluyen packs, productos por peso, enlaces con 404 y registros sin stock en la captura.</p>{% endif %}{% endfor %}
+<section class="commerce-block">
+<h2>{{ page.paginator.count|grouped }} observaciones históricas</h2>
+<div class="price-grid">{% for row in page %}<article class="card price-card">
+<p class="eyebrow">{{ row.chain }} · {% if row.wholesale %}Mayorista{% else %}Minorista{% endif %}</p><h3>{{ row.name }}</h3>
+<p>{{ row.brand }} · {{ row.checked_on|date:"j M Y" }}</p>
+<div class="card-price"><strong>{{ row.price_clp|clp }}</strong><span>{% if row.kilograms %}Precio por {{ row.kilograms|floatformat:"-3" }} kg{% elif row.pack_units %}Precio del pack de {{ row.pack_units }}{% else %}Precio capturado{% endif %}</span></div>
+{% if row.regular_clp %}<p>Precio de lista informado en la captura {{ row.regular_clp|clp }}</p>{% endif %}
+{% if row.gtin %}<a class="text-link" href="?q={{ row.gtin }}">Comparar {{ row.gtin }}{% if row.barcode_origin == "derived" %} · código derivado del SKU{% endif %}</a>{% else %}<p>Sin EAN disponible</p>{% endif %}
+<p><a href="{{ row.original_url }}">Página original{% if row.broken_link %} · figuraba con 404{% endif %}</a></p>
+</article>{% empty %}<div class="card module empty">Sin observaciones para esos filtros.</div>{% endfor %}</div>
+{% include "commerce/pagination.html" %}
+</section>
+<p class="source-line">Benjamin SV (Bacán), 2026. Precios de supermercados en Chile, noviembre de 2026, v1.0.0. <a href="https://doi.org/10.5281/zenodo.24536923">Zenodo 10.5281/zenodo.24536923</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ViralStock normaliza los códigos y aplica filtros de equivalencia.</p>
+</div>{% endblock %}
+

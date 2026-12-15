@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Comparador de supermercados · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK AHORRO</p><h1>Compara supermercados</h1><p>Busca el código de barras exacto en una comuna y un canal. Los precios normales verificables se ordenan de menor a mayor. Las ofertas muestran sus condiciones.</p></div><a class="button secondary" href="{% url 'ahorro' %}">Precios de referencia ODEPA</a></div>
+<nav class="commerce-links" aria-label="Tipos de precios"><a class="button secondary" href="{% url 'retail-history' %}">Ver archivo histórico de Bacán</a></nav>
+{% if not has_live_prices %}<p class="source-line">Por ahora no hay precios vigentes por cadena con cobertura comprobada.</p>{% endif %}
+<form class="card module commerce-form" method="get"><div class="field-grid">{{ form.as_div }}</div><button class="button">Comparar</button></form>
+<section class="commerce-block">
+{% if prices %}<div class="price-grid">
+{% for row in prices %}<article class="card price-card">
+<p class="eyebrow">{{ row.get_store_display }} · {{ row.get_channel_display }}</p><h3>{{ row.product.name }}</h3>
+<p>{{ row.product.brand }} · {{ row.product.pack_size|floatformat:"-3" }} {{ row.product.unit }} · {{ row.branch }}, {{ row.commune }}</p>
+<div class="card-price"><strong>{{ row.normal_clp|clp }}</strong><span>Precio normal · {{ row.unit_price|floatformat:2 }} CLP/{{ row.product.unit }}</span></div>
+{% if row.offer_clp %}<p class="source-line">Oferta {{ row.offer_clp|clp }} · {{ row.offer_unit_price|floatformat:2 }} CLP/{{ row.product.unit }} · {{ row.offer_conditions }}</p>{% endif %}
+<p class="source-line">Observado {{ row.observed_at|date:"j M Y H:i" }} · Vigente hasta {{ row.valid_until|date:"j M Y H:i" }}</p>
+<p><a href="{{ row.original_url }}">{{ row.source.attribution }}</a></p>
+<a class="text-link" href="{% url 'quote-retail' row.pk %}">Evaluar reventa con este precio normal →</a></article>{% endfor %}
+</div>{% elif form.is_bound and form.is_valid %}<div class="card module"><h2>Sin precios verificables para esta búsqueda</h2><p>El comparador necesita observaciones vigentes de una fuente autorizada para ese código, comuna y canal.</p></div>
+{% else %}<div class="card module"><h2>Cobertura del comparador</h2><p>La disponibilidad depende de la fecha, la ubicación y los permisos de cada fuente. Los agregados semanales de ODEPA se consultan desde Ahorro.</p></div>{% endif %}
+{% include "commerce/pagination.html" %}
+</section></div>{% endblock %}
+

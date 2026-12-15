@@ -1,0 +1,96 @@
+{% extends "base.html" %}{% load viralstock_ui %}
+{% block title %}Escenarios comerciales · ViralStock{% endblock %}
+{% block content %}<div class="shell page">
+<div class="page-head"><div><p class="eyebrow">VIRALSTOCK NEGOCIOS</p><h1>Escenarios con datos de mercado</h1>
+<p>Evalúa costos para productos frescos con referencias mayoristas y minoristas de ODEPA. Las coincidencias exigen la misma variedad, calidad, localidad y semana, con una presentación convertible a kilos.</p></div>
+{% if not demo_mode %}<a class="button secondary" href="{% url 'opportunities' %}">Evaluar mis cotizaciones</a>{% endif %}</div>
+<form method="post" class="card module commerce-form">{% csrf_token %}
+<div class="budget-presets" aria-label="Atajos de presupuesto">{% for value in presets %}<button class="button secondary small" type="button" data-budget-preset="{{ value|stringformat:'d' }}">{{ value|clp }}</button>{% endfor %}<button class="button secondary small" type="button" data-budget-preset="">Personalizado</button></div>
+{{ form.non_field_errors }}
+<div class="field-grid">
+  <div>{{ form.region.as_field_group }}</div><div>{{ form.commune.as_field_group }}</div>
+  <div>{{ form.q.as_field_group }}</div><div>{{ form.category.as_field_group }}</div>
+  <div>{{ form.budget.as_field_group }}</div>
+</div>
+<details class="decision-costs" {% if form.errors %}open{% endif %}>
+  <summary>Cantidad, gastos y merma</summary>
+  <p class="source-line">Para ODEPA, confirma los gastos. El cálculo usa cero hasta que ingreses un costo. Las cotizaciones usan sus propios costos guardados.</p>
+  <div class="field-grid">
+    <div>{{ form.lots.as_field_group }}</div><div>{{ form.transport.as_field_group }}</div>
+    <div>{{ form.extra.as_field_group }}</div><div>{{ form.commission.as_field_group }}</div>
+    <div>{{ form.loss.as_field_group }}</div>
+  </div>
+</details>
+<button class="button">Evaluar presupuesto</button></form>
+{% if not selected_region %}<p><a class="text-link" href="{% url 'market-decisions' %}?region=6&amp;commune=06101">Ver demanda en Rancagua →</a></p>{% endif %}
+<section class="commerce-block">
+{% if form.is_bound and form.is_valid %}
+<h2>{{ total }} escenarios con excedente estimado</h2>
+{% if uncovered %}<p>En {{ location_name }} faltan pares recientes de precios ODEPA compatibles. La demanda pública puede orientar qué cotizar.</p>{% endif %}
+<p class="source-line">{{ plan.name }}{% if results %} · Hasta {{ plan.opportunities }} resultados. La venta se estima por kilos después de la merma ingresada.{% endif %}</p>
+{% for row in results %}<article class="card module commerce-block">
+<h3>{{ row.retail.product }}</h3>
+<p>{{ row.wholesale.market }} → {{ row.retail.sector }} · {{ row.retail.outlet_type }} · {{ row.retail.region_code|region_name }}</p>
+<p>Origen mayorista declarado: {{ row.wholesale.origin|default:"Sin dato" }}. Riesgo de venta: sin volumen comprobado para este canal.</p>
+<dl class="metrics">
+<div><dt>Mayorista por presentación {{ row.wholesale.unit }} · {{ row.wholesale.day|date:"j M Y" }}</dt><dd><a href="{{ row.wholesale.source_url }}">{{ row.wholesale.average|clp }}</a></dd></div>
+<div><dt>Minorista por kilo · semana al {{ row.retail.week_end|date:"j M Y" }}</dt><dd><a href="{% url 'price' row.retail.pk %}">{{ row.retail.average_clp|clp }}</a></dd></div>
+<div><dt>Variación de la referencia minorista</dt><dd>{% if row.change is not None %}{{ row.change|percent }}{% else %}Sin dato comparable{% endif %}</dd></div>
+<div><dt>Kilos vendidos en el escenario</dt><dd>{{ row.sale_weight|floatformat:"-2" }}</dd></div>
+<div><dt>Capital inicial y comisión</dt><dd>{{ row.capital|clp }} · {{ row.commission|clp }}</dd></div>
+<div><dt>Excedente estimado</dt><dd>{{ row.profit|clp }}</dd></div>
+<div><dt>Margen estimado</dt><dd>{{ row.margin|percent }}</dd></div>
+<div><dt>Kilos para cubrir costos al precio promedio</dt><dd>{{ row.break_even_kg|floatformat:"2" }}</dd></div>
+<div><dt>Resultado con máximo mayorista y mínimo minorista observados</dt><dd>{{ row.downside|clp }}</dd></div>
+</dl>
+<p>La sensibilidad usa extremos de referencia. El resultado depende del volumen que efectivamente puedas vender.</p>
+</article>{% empty %}{% if not uncovered %}<p>Los filtros y costos ingresados no produjeron escenarios dentro del presupuesto.</p>{% endif %}{% endfor %}
+{% elif selected_region %}<p>{{ paired_count }} pares recientes de ODEPA en {{ location_name }}.</p>{% endif %}
+</section>
+{% if form.is_bound and form.is_valid and not demo_mode %}
+<section class="commerce-block"><h2>Mis cotizaciones vigentes dentro del presupuesto</h2>
+{% if private %}<div class="module-grid">{% for quote, result in private %}<article class="card module">
+{% include "commerce/category_art.html" with category=quote.category only %}
+<h3><a href="{% url 'quote-detail' quote.pk %}">{{ quote.product_name }}</a></h3>
+<p>{{ quote.get_category_display }} · {{ quote.commune }} · vigente al {{ quote.valid_until|date:"j M Y" }}</p>
+<dl class="metrics"><div><dt>Capital estimado</dt><dd>{{ result.investment|clp }}</dd></div>
+<div><dt>Excedente estimado</dt><dd>{{ result.profit|clp }}</dd></div>
+<div><dt>Inventario sin vender estimado</dt><dd>{{ result.risk|percent }}</dd></div></dl>
+<p class="source-line">Fuente: tu cotización. Confirma sus condiciones con el vendedor.</p>
+</article>{% endfor %}</div>{% elif user.is_authenticated %}<p>{% if form.cleaned_data.category %}Quita el grupo ODEPA para buscar entre tus cotizaciones.{% else %}No hay cotizaciones vigentes que cumplan los criterios y el presupuesto seleccionado.{% endif %} <a href="{% url 'quote-new' %}">Ingresar una cotización</a>.</p>
+{% else %}<p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Ingresa para consultar tus cotizaciones privadas</a>.</p>{% endif %}
+</section>{% endif %}
+{% if selected_region %}
+<section class="commerce-block" aria-labelledby="live-notices">
+  <div class="section-head"><h2 id="live-notices">Avisos para vender al Estado</h2></div>
+  <p>Busca por producto o servicio en el campo de texto. El grupo ODEPA solo filtra escenarios agroalimentarios. Evalúa por separado el costo, la entrega y el capital necesario.</p>
+  {% if tender_notices %}
+  <h3>Licitaciones · {{ location_name }}</h3>
+  <p>Ubicación de la unidad compradora. Confirma el lugar de entrega en las bases.</p>
+  {% include "commerce/active_notice_cards.html" with notices=tender_notices %}
+  {% endif %}
+  {% if agile_notices %}
+  <h3>Compra Ágil · Región compradora</h3>
+  <p>La API informa la región compradora. Confirma la comuna y el lugar de entrega en la ficha.</p>
+  {% include "commerce/active_notice_cards.html" with notices=agile_notices %}
+  {% endif %}
+  {% if not tender_notices and not agile_notices %}<p>ViralStock no tiene avisos vigentes verificados para estos criterios. La cobertura de la API es parcial.</p>{% endif %}
+  <p><a class="text-link" href="https://buscador.mercadopublico.cl/compra-agil">Buscar en Compra Ágil</a> · <a class="text-link" href="https://www.chilecompra.cl/compraagil/">Requisitos para cotizar</a></p>
+</section>
+{% endif %}
+{% if emerging %}
+<section class="commerce-block"><h2>Búsquedas emergentes relacionadas en Chile</h2>
+  <p>El interés de búsqueda del RSS de Google Trends orienta qué investigar. Carece de desglose comunal y de cifras de ventas.</p>
+  <ul>{% for signal in emerging %}<li>{{ signal.term }} · {{ signal.get_category_display }} · {{ signal.published_at|date:"j M Y" }}</li>{% endfor %}</ul>
+  <a class="text-link" href="{% url 'radar' %}#rss">Ver señales originales en el Radar →</a>
+</section>
+{% endif %}
+{% if discovery %}{% include "commerce/discovery_cards.html" %}{% endif %}
+<section class="card module commerce-block"><h2>Verificar una decisión</h2>
+<p>Confirma el precio de compra y la venta esperada mediante una cotización. Estas referencias agregadas carecen de stock, compromiso de entrega y demanda de tu negocio.</p>
+{% if selected_region %}<p><a class="text-link" href="https://www.bencinaenlinea.cl/">Consultar combustible por comuna para estimar transporte</a>{% if selected_region == 6 %} · <a class="text-link" href="{% url 'wholesale' %}?origin=ohiggins">Ver productos originarios de O’Higgins en mercados monitoreados</a>{% endif %}</p>{% endif %}
+{% if selected_commune == "06101" %}<p>Para conseguir una cotización local, confirma cantidades y vigencia directamente con el comercio. <a class="text-link" href="https://www.super10.cl/locales">Locales Super10 de Rancagua</a> · <a class="text-link" href="https://www.super10.cl/ofertas">Ofertas publicadas por Super10</a>.</p>{% endif %}
+<nav class="commerce-links" aria-label="Otras fuentes"><a class="text-link" href="{% url 'retail-history' %}">Histórico de Bacán</a><a class="text-link" href="{% url 'radar' %}">Interés de búsqueda</a><a class="text-link" href="{% url 'public-demand' %}">Compras públicas observadas</a></nav>
+<p>Bacán aporta precios históricos. Google refleja interés. ChileCompra documenta operaciones institucionales. Estas señales se consultan como contexto y quedan fuera del cálculo de margen.</p>
+</section></div>{% endblock %}
+
